@@ -7,15 +7,19 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import ru.netology.nmedia.dao.PostDao
+import ru.netology.nmedia.dao.PostRemoteKeyDao
 import ru.netology.nmedia.entity.PostEntity
+import ru.netology.nmedia.entity.PostRemoteKeyEntity
 
 @Database(
-    entities = [PostEntity::class],
-    version = 2
+    entities = [PostEntity::class, PostRemoteKeyEntity::class],
+    version = 3,
+    exportSchema = false
 )
 abstract class AppDb : RoomDatabase() {
 
     abstract val postDao: PostDao
+    abstract val postRemoteKeyDao: PostRemoteKeyDao
 
     companion object {
 
@@ -28,6 +32,20 @@ abstract class AppDb : RoomDatabase() {
                     """
                     ALTER TABLE posts
                     ADD COLUMN visible INTEGER NOT NULL DEFAULT 1
+                    """.trimIndent()
+                )
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `PostRemoteKeyEntity` (
+                        `type` TEXT NOT NULL,
+                        `id` INTEGER NOT NULL,
+                        PRIMARY KEY(`type`)
+                    )
                     """.trimIndent()
                 )
             }
@@ -46,7 +64,7 @@ abstract class AppDb : RoomDatabase() {
                 AppDb::class.java,
                 "app.db"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .allowMainThreadQueries()
                 .build()
     }

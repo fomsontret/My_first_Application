@@ -47,4 +47,10 @@ interface PostDao {
 
     @Query("DELETE FROM posts")
     fun clear()
+
+    @Query("SELECT * FROM posts WHERE visible = 1 ORDER BY id DESC")
+    fun pagingSource(): androidx.paging.PagingSource<Int, PostEntity>
+
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun insert(posts: List<PostEntity>)
 }
