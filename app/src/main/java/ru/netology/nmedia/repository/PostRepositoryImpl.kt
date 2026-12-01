@@ -21,6 +21,7 @@ class PostRepositoryImpl(
     private val dao = db.postDao
     private val remoteKeyDao = db.postRemoteKeyDao
 
+
     @OptIn(ExperimentalPagingApi::class)
     override val data: Flow<PagingData<Post>> = Pager(
         config = PagingConfig(pageSize = 20),

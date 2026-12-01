@@ -27,65 +27,65 @@ class PostRemoteMediator(
         state: PagingState<Int, PostEntity>
     ): MediatorResult {
         try {
-            val response = when (loadType) {
-                LoadType.REFRESH -> {
-                    val maxId = postRemoteKeyDao.max() ?: 0L
-                    if (maxId > 0L) {
-                        service.getAfter(maxId, state.config.pageSize)
-                    } else {
+            val maxId = postRemoteKeyDao.max()
+            val minId = postRemoteKeyDao.min()
+            val wasEmpty = maxId == null
 
-                        service.getLatest(state.config.initialLoadSize)
-                    }
-                }
-                LoadType.PREPEND -> {
-                    return MediatorResult.Success(endOfPaginationReached = true)
-                }
-                LoadType.APPEND -> {
-                    val minId = postRemoteKeyDao.min()
+            val response = when (loadType) {
+                LoadType.REFRESH ->
+                    if (maxId != null) service.getAfter(maxId, state.config.pageSize)
+                    else service.getLatest(state.config.initialLoadSize)
+
+                LoadType.PREPEND ->
+                    maxId?.let { service.getAfter(it, state.config.pageSize) }
                         ?: return MediatorResult.Success(endOfPaginationReached = true)
-                    service.getBefore(minId, state.config.pageSize)
-                }
+
+                LoadType.APPEND ->
+                    minId?.let { service.getBefore(it, state.config.pageSize) }
+                        ?: return MediatorResult.Success(endOfPaginationReached = true)
             }
 
             if (!response.isSuccessful) {
                 throw ApiError(response.code(), response.message())
             }
-
             val body = response.body()
                 ?: throw ApiError(response.code(), response.message())
 
             if (body.isEmpty()) {
-                return MediatorResult.Success(endOfPaginationReached = loadType != LoadType.REFRESH)
+                return MediatorResult.Success(endOfPaginationReached = true)
             }
 
             db.withTransaction {
-                if (loadType == LoadType.REFRESH) {
-                    postRemoteKeyDao.insert(
-                        PostRemoteKeyEntity(
-                            type = PostRemoteKeyEntity.KeyType.AFTER,
-                            id = body.first().id,
-                        )
-                    )
-
-                    val maxId = postRemoteKeyDao.max() ?: 0L
-                    if (maxId == 0L) {
+                when (loadType) {
+                    LoadType.REFRESH -> {
                         postRemoteKeyDao.insert(
                             PostRemoteKeyEntity(
-                                type = PostRemoteKeyEntity.KeyType.BEFORE,
-                                id = body.last().id,
+                                PostRemoteKeyEntity.KeyType.AFTER,
+                                body.maxOf { it.id }
                             )
                         )
+                        if (wasEmpty) {
+                            postRemoteKeyDao.insert(
+                                PostRemoteKeyEntity(
+                                    PostRemoteKeyEntity.KeyType.BEFORE,
+                                    body.minOf { it.id }
+                                )
+                            )
+                        }
                     }
-                } else if (loadType == LoadType.APPEND) {
-                    postRemoteKeyDao.insert(
+                    LoadType.PREPEND -> postRemoteKeyDao.insert(
                         PostRemoteKeyEntity(
-                            type = PostRemoteKeyEntity.KeyType.BEFORE,
-                            id = body.last().id,
+                            PostRemoteKeyEntity.KeyType.AFTER,
+                            body.maxOf { it.id }
+                        )
+                    )
+                    LoadType.APPEND -> postRemoteKeyDao.insert(
+                        PostRemoteKeyEntity(
+                            PostRemoteKeyEntity.KeyType.BEFORE,
+                            body.minOf { it.id }
                         )
                     )
                 }
-
-                // Вставляем посты (дубликаты обновятся благодаря REPLACE)
                 postDao.insert(body.map { PostEntity.fromDto(it, visible = true) })
             }
 
