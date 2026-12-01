@@ -3,6 +3,9 @@ kotlin = "1.9.24"
 agp = "8.13.2"
 ksp = "1.9.24-1.0.20"
 hilt = "2.48.1"
+paging = "3.2.1"
+swiperefreshlayout = "1.1.0"
+
 
 # Исправленные стабильные версии (были альфа/бета, требующие Kotlin 2.x)
 navigationFragmentKtx = "2.7.7"
@@ -47,6 +50,10 @@ okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 play-services-tasks = { module = "com.google.android.gms:play-services-tasks", version.ref = "playServicesTasks" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+androidx-paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "paging" }
+androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomRuntime" }
+androidx-swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version.ref = "swiperefreshlayout" }
+androidx-room-paging = { module = "androidx.room:room-paging", version.ref = "roomRuntime" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

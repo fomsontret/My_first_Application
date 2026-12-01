@@ -2,8 +2,8 @@ package ru.netology.nmedia.adapter
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
@@ -24,7 +24,7 @@ interface PostListener {
 
 class PostsAdapter(
     private val listener: PostListener
-) : ListAdapter<Post, PostsAdapter.PostViewHolder>(PostDiffCallback) {
+) : PagingDataAdapter<Post, PostsAdapter.PostViewHolder>(PostDiffCallback()) {
 
     override fun onCreateViewHolder(
         viewGroup: ViewGroup,
@@ -35,7 +35,6 @@ class PostsAdapter(
             viewGroup,
             false
         )
-
         return PostViewHolder(binding, listener)
     }
 
@@ -43,7 +42,8 @@ class PostsAdapter(
         viewHolder: PostViewHolder,
         position: Int
     ) {
-        viewHolder.bind(getItem(position))
+        val post = getItem(position) ?: return // ВАЖНО: getItem возвращает Post?
+        viewHolder.bind(post)
     }
 
     class PostViewHolder(
@@ -69,19 +69,12 @@ class PostsAdapter(
     }
 }
 
-object PostDiffCallback : DiffUtil.ItemCallback<Post>() {
-
-    override fun areItemsTheSame(
-        oldItem: Post,
-        newItem: Post
-    ): Boolean {
+class PostDiffCallback : DiffUtil.ItemCallback<Post>() {
+    override fun areItemsTheSame(oldItem: Post, newItem: Post): Boolean {
         return oldItem.id == newItem.id
     }
 
-    override fun areContentsTheSame(
-        oldItem: Post,
-        newItem: Post
-    ): Boolean {
+    override fun areContentsTheSame(oldItem: Post, newItem: Post): Boolean {
         return oldItem == newItem
     }
 }
