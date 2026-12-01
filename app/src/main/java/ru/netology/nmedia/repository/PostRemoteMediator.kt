@@ -29,11 +29,9 @@ class PostRemoteMediator(
         try {
             val response = when (loadType) {
                 LoadType.REFRESH -> {
-
                     val maxId = postRemoteKeyDao.max() ?: 0L
                     if (maxId > 0L) {
-
-                        service.getNewer(maxId)
+                        service.getAfter(maxId, state.config.pageSize)
                     } else {
 
                         service.getLatest(state.config.initialLoadSize)
@@ -62,13 +60,22 @@ class PostRemoteMediator(
 
             db.withTransaction {
                 if (loadType == LoadType.REFRESH) {
-
                     postRemoteKeyDao.insert(
                         PostRemoteKeyEntity(
                             type = PostRemoteKeyEntity.KeyType.AFTER,
                             id = body.first().id,
                         )
                     )
+
+                    val maxId = postRemoteKeyDao.max() ?: 0L
+                    if (maxId == 0L) {
+                        postRemoteKeyDao.insert(
+                            PostRemoteKeyEntity(
+                                type = PostRemoteKeyEntity.KeyType.BEFORE,
+                                id = body.last().id,
+                            )
+                        )
+                    }
                 } else if (loadType == LoadType.APPEND) {
                     postRemoteKeyDao.insert(
                         PostRemoteKeyEntity(
@@ -78,7 +85,7 @@ class PostRemoteMediator(
                     )
                 }
 
-
+                // Вставляем посты (дубликаты обновятся благодаря REPLACE)
                 postDao.insert(body.map { PostEntity.fromDto(it, visible = true) })
             }
 
